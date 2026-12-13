@@ -3,10 +3,12 @@
 set -euo pipefail
 umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-if [[ ${1:-} != --apply ]]; then
-    echo "Read README.md, then run ./restore.sh --apply to restore files under your home directory."
-    exit 0
-fi
+case "$#" in
+    0) echo "Read README.md, then run ./restore.sh --apply [--zed-only]."; exit 0 ;;
+    1) [[ $1 == --apply ]] || { echo "Expected --apply" >&2; exit 2; } ;;
+    2) [[ $1 == --apply && $2 == --zed-only ]] || { echo "Expected --apply --zed-only" >&2; exit 2; } ;;
+    *) echo "Usage: ./restore.sh --apply [--zed-only]" >&2; exit 2 ;;
+esac
 command -v jq >/dev/null
 config=${XDG_CONFIG_HOME:-"$HOME/.config"}
 data=${XDG_DATA_HOME:-"$HOME/.local/share"}
@@ -38,6 +40,36 @@ append_once() {
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
+
+restore_zed() {
+    local unit settings="$config/zed/settings.json"
+    put zed/omazed-foot.json "$config/zed/themes/omazed-foot.json"
+    put sync/omarchy-zed-foot "$HOME/.local/bin/omarchy-zed-foot" 700
+    for unit in service path; do
+        put "sync/omarchy-zed-foot.$unit" "$config/systemd/user/omarchy-zed-foot.$unit"
+    done
+
+    # Preserve JSONC comments, custom theme schedules and unrelated settings.
+    if [[ ! -e $settings && ! -L $settings ]]; then
+        put zed/settings.json "$settings"
+    elif [[ -f $settings && ! -L $settings ]] && jq -e -s --slurpfile saved zed/settings.json '
+        select(length == 1) | .[0] | select(type == "object")
+        | select(.theme == null or .theme == "Omazed" or .theme == $saved[0].theme)
+        | .theme = $saved[0].theme
+        | if has("buffer_font_family") then . else .buffer_font_family = $saved[0].buffer_font_family end
+    ' "$settings" > "$work/zed.json" 2>/dev/null; then
+        put "$work/zed.json" "$settings"
+    else
+        echo "Kept existing Zed settings. Select Omazed Foot in the theme picker."
+    fi
+}
+
+if [[ ${2:-} == --zed-only ]]; then
+    restore_zed
+    echo "Zed files restored. Follow the Zed activation steps in README.md."
+    exit 0
+fi
+
 shell="$config/omarchy/shell.json"
 if [[ -f $shell ]]; then
     jq -e --slurpfile bar desktop/bar.json '.bar = $bar[0]' "$shell" > "$work/shell.json"
@@ -69,4 +101,5 @@ put sync/omarchy-t3-wallpaper "$HOME/.local/bin/omarchy-t3-wallpaper" 700
 for unit in service path; do
     put "sync/omarchy-t3-wallpaper.$unit" "$config/systemd/user/omarchy-t3-wallpaper.$unit"
 done
+restore_zed
 echo "Files restored. Follow the activation steps in README.md."

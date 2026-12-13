@@ -1,0 +1,14 @@
+[Unit]
+Description=Match Zed's Omazed theme to Foot's background
+PartOf=graphical-session.target
+StartLimitIntervalSec=1s
+StartLimitBurst=8
+
+[Service]
+Type=oneshot
+# Let a burst of theme and font writes settle before reading the files.
+ExecStartPre=/usr/bin/sleep 0.2
+ExecStart=%h/.local/bin/omarchy-zed-foot
+
+[Install]
+WantedBy=graphical-session.target

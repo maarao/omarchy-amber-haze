@@ -1,0 +1,88 @@
+#!/usr/bin/python3
+"""Derive a native Zed theme from Omazed and Foot without writing editor settings."""
+import json
+import math
+import os
+import re
+import tempfile
+from pathlib import Path
+
+home = Path.home()
+config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+state = Path(os.environ.get("XDG_STATE_HOME") or home / ".local/state")
+themes = config / "zed/themes"
+source = themes / "omazed.json"
+target = themes / "omazed-foot.json"
+include = state / "omarchy/current/theme/foot.ini"
+
+
+def foot_background():
+    # Apply the Omarchy include in order. Later user settings take priority.
+    values = {"main": {}, "colors-dark": {}, "colors-light": {}}
+
+    def read(path):
+        if not path.is_file():
+            return
+        section = "main"
+        for line in path.read_text().splitlines():
+            line = line.partition("#")[0].strip()
+            if line.startswith("[") and line.endswith("]"):
+                section = line[1:-1].strip()
+                if section == "colors":
+                    section = "colors-dark"
+                continue
+            key, sep, value = line.partition("=")
+            if not sep or section not in values:
+                continue
+            key, value = key.strip(), value.strip()
+            if (section == "main" and key == "include" and path != include
+                    and value in ("~/.local/state/omarchy/current/theme/foot.ini", str(include))):
+                read(include)
+            else:
+                values[section][key] = value
+
+    read(config / "foot/foot.ini")
+    light = values["main"].get("initial-color-theme") == "light"
+    colors = values["colors-light" if light else "colors-dark"]
+    try:
+        alpha = float(colors.get("alpha", "1"))
+    except ValueError:
+        alpha = 1
+    if not 0 <= alpha <= 1:
+        alpha = 1
+    blur = colors.get("blur", "no").lower() in ("yes", "true", "1", "on")
+    return math.floor(alpha * 255 + 0.5), blur
+
+
+def sync():
+    if not source.is_file():
+        return
+    family = json.loads(source.read_text())
+    theme = next(t for t in family["themes"] if t["name"] == "Omazed")
+    family["themes"] = [theme]
+    family["name"] = theme["name"] = "Omazed Foot"
+    style = theme["style"]
+    alpha, blur = foot_background()
+    rgb = style["background"][:7]
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", rgb):
+        raise ValueError("Unexpected Omazed background color")
+    # Zed paints panels over the window. Apply alpha only once, including
+    # the title and status bars that sit outside the main backdrop.
+    style["background.appearance"] = "opaque" if alpha == 255 else ("blurred" if blur else "transparent")
+    for key in ("background", "title_bar.background", "title_bar.inactive_background",
+                "status_bar.background"):
+        style[key] = f"{rgb}{alpha:02x}"
+    for key in ("surface.background", "toolbar.background", "tab_bar.background",
+                "tab.inactive_background", "tab.active_background", "panel.background",
+                "editor.background", "editor.gutter.background", "terminal.background"):
+        style[key] = "#00000000"
+    rendered = json.dumps(family, ensure_ascii=False, indent=2) + "\n"
+    if target.exists() and target.read_text() == rendered:
+        return
+    with tempfile.NamedTemporaryFile("w", dir=themes, delete=False) as tmp:
+        tmp.write(rendered)
+    os.replace(tmp.name, target)
+
+
+if __name__ == "__main__":
+    sync()

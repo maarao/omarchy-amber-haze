@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch Foot and Omazed for Zed background changes
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=%h/.config/foot/foot.ini
+PathChanged=%h/.local/state/omarchy/current/theme/foot.ini
+PathChanged=%h/.config/zed/themes/omazed.json
+
+[Install]
+WantedBy=graphical-session.target
