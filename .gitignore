@@ -1,0 +1,22 @@
+# Keep local backups, browser profiles and machine-specific settings out of Git.
+.env
+.env.*
+*.bak
+*.key
+*.pem
+*.log
+*.swp
+*.tmp
+*~
+__pycache__/
+.venv/
+.config/
+.local/
+.t3/
+.zed/
+backups/
+Default/
+Preferences
+Cookies
+Login Data
+History

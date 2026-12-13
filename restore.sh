@@ -3,13 +3,35 @@
 set -euo pipefail
 umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-case "$#" in
-    0) echo "Read README.md, then run ./restore.sh --apply [--zed-only]."; exit 0 ;;
-    1) [[ $1 == --apply ]] || { echo "Expected --apply" >&2; exit 2; } ;;
-    2) [[ $1 == --apply && $2 == --zed-only ]] || { echo "Expected --apply --zed-only" >&2; exit 2; } ;;
-    *) echo "Usage: ./restore.sh --apply [--zed-only]" >&2; exit 2 ;;
+usage() {
+    cat <<'HELP'
+Amber Haze for Omarchy
+Run one command per app, or restore the complete personal desktop.
+
+  ./restore.sh --apply --foot-only     Append opacity and blur to Foot's dark colors
+  ./restore.sh --apply --zed-only      Install Omazed Foot and its sync units
+  ./restore.sh --apply --helium-only   Install the extension and wallpaper sync files
+  ./restore.sh --apply --t3-only       Install the T3 Code theme and wallpaper sync files
+  ./restore.sh --apply                 Restore all apps, the bar, Foot config and Hyprland overrides
+
+Existing files are backed up. No services are started. See README.md for activation.
+HELP
+}
+if (( $# == 0 )) || [[ $1 == --help || $1 == -h ]]; then
+    usage
+    exit 0
+fi
+if [[ $1 != --apply ]] || (( $# > 2 )); then
+    usage >&2
+    exit 2
+fi
+mode=${2-}
+if (( $# == 2 )) && [[ -z $mode ]]; then usage >&2; exit 2; fi
+case "$mode" in
+    --foot-only|--helium-only|--t3-only) ;;
+    --zed-only|"") command -v jq >/dev/null || { echo "Install jq first." >&2; exit 1; } ;;
+    *) usage >&2; exit 2 ;;
 esac
-command -v jq >/dev/null
 config=${XDG_CONFIG_HOME:-"$HOME/.config"}
 data=${XDG_DATA_HOME:-"$HOME/.local/share"}
 themes=${T3CODE_HOME:-"$HOME/.t3"}/userdata/themes
@@ -30,7 +52,7 @@ put() {
     install -D -m "$mode" -- "$src" "$dst"
 }
 
-# Append just the two overrides, keeping the rest of the local config.
+# Match the marker comment so reruns preserve any local adjustments.
 append_once() {
     local snippet=$1 dst=$2
     if [[ -f $dst ]] && grep -Fxq -- "$(head -n 1 "$snippet")" "$dst"; then return; fi
@@ -64,9 +86,35 @@ restore_zed() {
     fi
 }
 
-if [[ ${2:-} == --zed-only ]]; then
-    restore_zed
-    echo "Zed files restored. Follow the Zed activation steps in README.md."
+restore_helium() {
+    local file
+    for file in manifest.json align.js github.css twitch.css youtube.css haze.jpg; do
+        put "helium/amber-haze/$file" "$data/amber-haze/$file"
+    done
+}
+
+restore_t3() {
+    local file
+    put t3/t3code.css.tpl "$config/omarchy/themed/t3code.css.tpl"
+    for file in omarchy.json omarchy.webp; do put "t3/$file" "$themes/$file"; done
+}
+
+restore_wallpaper_sync() {
+    local unit
+    put sync/omarchy-t3-wallpaper "$HOME/.local/bin/omarchy-t3-wallpaper" 700
+    for unit in service path; do
+        put "sync/omarchy-t3-wallpaper.$unit" "$config/systemd/user/omarchy-t3-wallpaper.$unit"
+    done
+}
+
+if [[ -n $mode ]]; then
+    case "$mode" in
+        --foot-only) append_once desktop/foot-glass.ini "$config/foot/foot.ini" ;;
+        --zed-only) restore_zed ;;
+        --helium-only) restore_helium; restore_wallpaper_sync ;;
+        --t3-only) restore_t3; restore_wallpaper_sync ;;
+    esac
+    echo "Files restored. Follow the app's activation steps in README.md."
     exit 0
 fi
 
@@ -92,14 +140,8 @@ for file in colors.toml backgrounds/0-ship-at-sea.jpg; do
         put "desktop/matte-black/$file" "$overlay"
     fi
 done
-put t3/t3code.css.tpl "$config/omarchy/themed/t3code.css.tpl"
-for file in omarchy.json omarchy.webp; do put "t3/$file" "$themes/$file"; done
-for file in manifest.json align.js github.css twitch.css youtube.css haze.jpg; do
-    put "helium/amber-haze/$file" "$data/amber-haze/$file"
-done
-put sync/omarchy-t3-wallpaper "$HOME/.local/bin/omarchy-t3-wallpaper" 700
-for unit in service path; do
-    put "sync/omarchy-t3-wallpaper.$unit" "$config/systemd/user/omarchy-t3-wallpaper.$unit"
-done
+restore_t3
+restore_helium
+restore_wallpaper_sync
 restore_zed
 echo "Files restored. Follow the activation steps in README.md."
