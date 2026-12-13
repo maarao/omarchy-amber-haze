@@ -2,9 +2,10 @@
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   html[data-color-mode] body {
     --haze-base: var(--bgColor-default, light-dark(#fff, #0d1117));
-    --haze-veil: light-dark(color-mix(in srgb, var(--haze-base) 91%, transparent), color-mix(in srgb, var(--haze-base) 52%, transparent));
+    --haze-veil: color-mix(in srgb, var(--haze-base) 52%, transparent);
     background-image: linear-gradient(var(--haze-veil), var(--haze-veil)),
-      url("chrome-extension://__MSG_@@extension_id__/haze.jpg") !important;
+      light-dark(url("chrome-extension://__MSG_@@extension_id__/haze-light.jpg"),
+        url("chrome-extension://__MSG_@@extension_id__/haze.jpg")) !important;
     background-position: center, var(--amber-position, center) !important;
     background-size: cover, var(--amber-size, cover) !important;
     background-attachment: fixed !important;

@@ -5,6 +5,7 @@ PartOf=graphical-session.target
 [Path]
 # Omarchy atomically replaces the background symlink in this directory.
 PathChanged=%h/.local/state/omarchy/current
+PathChanged=%h/.local/state/omarchy/current/theme/colors.toml
 
 [Install]
 WantedBy=graphical-session.target

@@ -2,7 +2,7 @@
 # Render T3, Helium new tabs and the Amber Haze site styles from Omarchy.
 set -euo pipefail
 umask 077
-state="$HOME/.local/state/omarchy/current"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current"
 themes="${T3CODE_HOME:-$HOME/.t3}/userdata/themes"
 helium="${XDG_CONFIG_HOME:-$HOME/.config}/net.imput.helium/Default"
 styles="${XDG_DATA_HOME:-$HOME/.local/share}/amber-haze"
@@ -33,7 +33,9 @@ sleep 0.25
 while [[ -f "$state/background" ]]; do
     before=$(snapshot)
     src=$(realpath -e -- "$state/background")
-    color=$(omarchy theme color background)
+    palette="$state/theme/colors.toml"
+    color=$(omarchy theme color --file "$palette" background)
+    mode=$(omarchy theme color --file "$palette" mode)
     [[ $color =~ ^#[0-9a-fA-F]{6}$ ]] || exit 1
     case "${src,,}" in
         *.webm|*.mp4|*.mov|*.m4v|*.mkv|*.avi)
@@ -44,8 +46,12 @@ while [[ -f "$state/background" ]]; do
     # Skip the stock T3 theme on machines using only the Helium extension.
     if [[ -f "$themes/omarchy.json" ]] &&
         jq -e '(.css // "") | contains("--theme-background-image")' "$themes/omarchy.json" >/dev/null; then
-        magick "${src}[0]" -auto-orient -resize 1920x1080 -background "$color" \
-            -alpha remove -alpha off -colorspace sRGB -blur 0x11 -evaluate multiply 0.75 \
+        effects=(-blur 0x11)
+        # Soften highlights on dark themes and shadows on light ones.
+        if [[ $mode == light ]]; then effects+=(-negate -evaluate multiply 0.75 -negate)
+        else effects+=(-evaluate multiply 0.75); fi
+        magick "${src}[0]" -auto-orient -resize '1920x1080>' -background "$color" \
+            -alpha remove -alpha off -colorspace sRGB "${effects[@]}" \
             -fill "$color" -colorize 85% -define webp:lossless=true -strip "$tmp/new.webp"
         [[ $(snapshot) == "$before" ]] || continue
         publish "$tmp/new.webp" "$themes/omarchy.webp"
@@ -53,14 +59,24 @@ while [[ -f "$state/background" ]]; do
     # A T3-only installation must leave the browser profile alone.
     if [[ -f "$styles/manifest.json" ]]; then
         # The three websites can use dark mode independently of the desktop.
-        # Keep a dark, blurred underlay for them even on light Omarchy themes.
-        magick "${src}[0]" -auto-orient -resize 2560x1440 -background "$color" \
+        # Shift the opposite tint toward the site's mode without losing hue.
+        # Bound dark channels at 56 and light ones at 218 for legibility.
+        read -r dark light < <(jq -nr \
+            --argjson r "$((16#${color:1:2}))" --argjson g "$((16#${color:3:2}))" --argjson b "$((16#${color:5:2}))" '
+            def shift($n): map([0, . + $n, 255] | sort | .[1]) | "rgb(\(join(",")))";
+            [$r, $g, $b] | [shift([0, 56 - max] | min), shift([0, 218 - min] | max)] | join(" ")')
+        # Blur once and publish both variants. Never expose the original.
+        magick "${src}[0]" -auto-orient -resize '2560x1440>' -background "$color" \
             -alpha remove -alpha off -colorspace sRGB -blur 0x15 \
-            \( +clone -fill '#121212' -colorize 72% -strip -quality 95 -write "$tmp/sites.jpg" +delete \) \
+            \( +clone -fill "$dark" -colorize 72% -strip -quality 95 -write "$tmp/sites.jpg" +delete \) \
+            \( +clone -fill "$light" -colorize 72% -strip -quality 95 -write "$tmp/light.jpg" +delete \) \
             -fill "$color" -colorize 72% -strip -quality 95 "$tmp/new.jpg"
         [[ $(snapshot) == "$before" ]] || continue
         if helium_enabled; then publish "$tmp/new.jpg" "$helium/background.jpg"; fi
-        if [[ -f "$styles/manifest.json" ]]; then publish "$tmp/sites.jpg" "$styles/haze.jpg"; fi
+        if [[ -f "$styles/manifest.json" ]]; then
+            publish "$tmp/sites.jpg" "$styles/haze.jpg"
+            publish "$tmp/light.jpg" "$styles/haze-light.jpg"
+        fi
     fi
     [[ $(snapshot) == "$before" ]] && break
 done

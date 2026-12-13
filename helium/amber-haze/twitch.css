@@ -2,15 +2,17 @@
   /* One fixed canvas. The chat column is transformed by Twitch and would
      otherwise establish its own origin for a fixed background. */
   html:is(.tw-root--theme-light, .tw-root--theme-dark):not(:fullscreen):not(:has(:fullscreen)) body {
-    --haze-veil: rgb(247 247 248 / 91%);
+    --haze-image: url("chrome-extension://__MSG_@@extension_id__/haze-light.jpg");
+    --haze-veil: rgb(247 247 248 / 45%);
     background-image: linear-gradient(var(--haze-veil), var(--haze-veil)),
-      url("chrome-extension://__MSG_@@extension_id__/haze.jpg") !important;
+      var(--haze-image) !important;
     background-position: center, var(--amber-position, center) !important;
     background-size: cover, var(--amber-size, cover) !important;
     background-attachment: fixed !important;
     background-repeat: no-repeat !important;
   }
   html.tw-root--theme-dark:not(:fullscreen):not(:has(:fullscreen)) body {
+    --haze-image: url("chrome-extension://__MSG_@@extension_id__/haze.jpg");
     --haze-veil: rgb(14 14 16 / 43%);
   }
   html.tw-root--theme-dark:not(:fullscreen):not(:has(:fullscreen)) body:has(.channel-root--watch) {

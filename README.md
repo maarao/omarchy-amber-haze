@@ -1,6 +1,6 @@
 # Amber Haze
 
-My [Omarchy](https://github.com/omacom/omarchy) desktop, built around Matte Black and a ship at sunset. Foot and Zed let the wallpaper show through at 85% background opacity. T3 Code and Helium use blurred copies of the same image so text, controls and video stay sharp.
+Amber Haze follows your [Omarchy](https://github.com/omacom/omarchy) palette and wallpaper across light and dark themes. Foot and Zed show the desktop through an 85% opaque background. T3 Code and Helium use blurred copies of the same wallpaper so text, controls and video stay sharp. The screenshots show my Matte Black setup.
 
 ![Zed and Foot on either side of a ship at sunset, with the waves visible through both windows](docs/desktop.webp)
 
@@ -30,7 +30,7 @@ Run the command for the app you want as your normal user. The [installer](restor
 
 ### Foot
 
-Open a new terminal. The [four-line snippet](desktop/foot-glass.ini) adds `alpha=0.85` and `blur=yes` to the end of `~/.config/foot/foot.ini`. Adjust the final alpha value to taste. Blur requires compositor support. The full desktop uses two blur passes at size 5.
+Open a new terminal. The [four-line snippet](desktop/foot-glass.ini) adds `alpha=0.85` and `blur=yes` to the end of `~/.config/foot/foot.ini`. For terminals already open during a theme switch, Omarchy reads alpha from the generated theme. The installer copies Omarchy’s Foot template to `~/.config/omarchy/themed/foot.ini.tpl` and adds the same snippet there. It preserves an existing user template. If you customize the opacity, keep the final alpha in both files in sync. Blur requires compositor support. The full desktop uses two blur passes at size 5.
 
 ### Zed
 
@@ -51,16 +51,18 @@ The [generator](sync/omarchy-zed-foot) combines Omazed’s palette with Foot’s
 2. Choose **Load unpacked** and select `~/.local/share/amber-haze`. Press Ctrl+H in the file chooser to reveal hidden directories if needed.
 3. Refresh GitHub, YouTube or Twitch. For a matching new tab, upload `haze.jpg` from that directory as the local background and hide shortcuts.
 
-The [extension](helium/amber-haze/manifest.json) runs on `github.com`, `www.youtube.com` and `www.twitch.tv`. It uses one fixed image per page, including the margins around YouTube videos and the area behind Twitch chat. It supports 7TV if you already use it. Fullscreen video keeps the native player background.
+After upgrading an unpacked copy, click **Reload** on its extension card and refresh your tabs.
+
+The [extension](helium/amber-haze/manifest.json) runs on `github.com`, `www.youtube.com` and `www.twitch.tv`. Each site selects a light or dark version of the wallpaper to match its own appearance, even when the desktop uses the opposite mode. It uses one fixed image per page, including the margins around YouTube videos and the area behind Twitch chat. It supports 7TV if you already use it. Fullscreen video keeps the native player background.
 
 > [!NOTE]
-> The extension makes its blurred image available to those three sites. It does no network fetching of its own. If you want a fixed background while T3 Code syncs, skip the Helium installer and load `helium/amber-haze/` directly from this clone. The watcher writes only to the installed copy.
+> The extension makes both blurred images available to those three sites. It does no network fetching of its own. If you want a fixed background while T3 Code syncs, skip the Helium installer and load `helium/amber-haze/` directly from this clone. The watcher writes only to the installed copy.
 
 Wayland hides absolute window positions. The [crop calculation](helium/amber-haze/align.js) is tuned for a single tiled window with 6 px outer gaps, a 2 px border and 1× or 2× display scaling. Split windows, floating windows and fractional scaling can shift the crop.
 
 ### T3 Code
 
-Start T3 Code once before installing. Select **Omarchy** in its theme picker. The snapshot includes the rendered background and the [Omarchy CSS template](t3/t3code.css.tpl) used on future theme changes. T3 Code uses a fixed 85% tint. Changing Foot’s alpha affects Zed independently.
+Start T3 Code once before installing. Select **Omarchy** in its theme picker. The installer uses Omarchy’s current T3 palette when available and falls back to the bundled snapshot. The [CSS template](t3/t3code.css.tpl) follows future theme changes. T3 Code uses an 85% palette tint and softens highlights in dark mode or shadows in light mode. Neither T3 Code nor Helium needs Foot.
 
 ## Wallpaper sync
 
@@ -75,9 +77,13 @@ systemctl --user daemon-reload
 systemctl --user enable --now omarchy-t3-wallpaper.path omarchy-t3-wallpaper.service
 ```
 
-The watcher updates both installed integrations. It also replaces Helium’s **Default profile** new-tab image if the extension is installed and a local background is enabled. Save a copy of any existing custom image first. Open a new tab or refresh an existing page after changing wallpapers.
+The watcher updates whichever integrations are installed. Helium uses a 72% tint under the sites’ own backgrounds and adjusts the tint for contrast when a page and the desktop use different modes. It also replaces Helium’s **Default profile** new-tab image if the extension is installed and a local background is enabled. Save a copy of any existing custom image first. Open a new tab or refresh an existing page after changing wallpapers.
 
 See [troubleshooting and rollback](docs/desktop.md#check-sync) for service logs, backups and removal.
+
+## Testing
+
+Run `tests/restore-apps.sh`, `tests/restore-zed.sh` and `tests/wallpaper.sh` for isolated install and wallpaper checks. On Omarchy with Foot and Omazed installed, `tests/palettes.sh` exercises the installed palettes in a temporary home. It leaves the live desktop theme alone.
 
 ## Credits and license
 

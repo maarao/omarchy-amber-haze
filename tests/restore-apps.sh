@@ -24,8 +24,11 @@ printf '[main]\nfont=monospace:size=11\n[colors-dark]\nalpha=0.95\n' > "$ini"
 cp "$ini" "$tmp/original"
 ./restore.sh --apply --foot-only
 cp "$ini" "$tmp/first"
+mkdir -p "$XDG_CONFIG_HOME/omarchy/themed"
+echo custom > "$XDG_CONFIG_HOME/omarchy/themed/foot.ini.tpl"
 ./restore.sh --apply --foot-only
 cmp "$ini" "$tmp/first"
+grep -qx custom "$XDG_CONFIG_HOME/omarchy/themed/foot.ini.tpl"
 cmp "$XDG_STATE_HOME"/omarchy/backups/*/"${ini#/}" "$tmp/original"
 grep -q '^font=monospace:size=11$' "$ini"
 grep -q '^alpha=0.85$' "$ini"

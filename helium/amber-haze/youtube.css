@@ -1,15 +1,17 @@
 /* Keep the base tint outside watch pages, with native fullscreen and contrast modes. */
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   html:not(:fullscreen):not(:has(:fullscreen)) ytd-app {
-    --haze-veil: rgb(255 255 255 / 91%);
+    --haze-image: url("chrome-extension://__MSG_@@extension_id__/haze-light.jpg");
+    --haze-veil: rgb(255 255 255 / 45%);
     background-image: linear-gradient(var(--haze-veil), var(--haze-veil)),
-      url("chrome-extension://__MSG_@@extension_id__/haze.jpg") !important;
+      var(--haze-image) !important;
     background-position: center, var(--amber-position, center) !important;
     background-size: cover, var(--amber-size, cover) !important;
     background-attachment: fixed !important;
     background-repeat: no-repeat !important;
   }
   html[dark]:not(:fullscreen):not(:has(:fullscreen)) ytd-app {
+    --haze-image: url("chrome-extension://__MSG_@@extension_id__/haze.jpg");
     --haze-veil: rgb(15 15 15 / 42%);
   }
 

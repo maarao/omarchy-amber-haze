@@ -63,6 +63,20 @@ append_once() {
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
+# Omarchy retints open Foot windows using the generated theme's last alpha.
+# Carry the same value into that file on every switch. Leave custom templates alone.
+restore_foot_template() {
+    local stock="${OMARCHY_PATH:-/usr/share/omarchy}/default/themed/foot.ini.tpl"
+    local target="$config/omarchy/themed/foot.ini.tpl"
+    [[ -f $stock ]] || return 0
+    if [[ -e $target || -L $target ]]; then
+        echo "Kept existing Foot template. Check its alpha for live theme switches."
+        return 0
+    fi
+    { cat "$stock"; printf '\n'; cat desktop/foot-glass.ini; } > "$work/foot.ini.tpl"
+    put "$work/foot.ini.tpl" "$target"
+}
+
 restore_zed() {
     local unit settings="$config/zed/settings.json"
     put zed/omazed-foot.json "$config/zed/themes/omazed-foot.json"
@@ -88,15 +102,33 @@ restore_zed() {
 
 restore_helium() {
     local file
-    for file in manifest.json align.js github.css twitch.css youtube.css haze.jpg; do
+    for file in manifest.json align.js github.css twitch.css youtube.css haze.jpg haze-light.jpg; do
         put "helium/amber-haze/$file" "$data/amber-haze/$file"
     done
 }
 
 restore_t3() {
-    local file
+    local current="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme"
+    local stage="$work/t3" next="$work/t3/.local/state/omarchy/current/next-theme"
+    local palette=t3/omarchy.json
     put t3/t3code.css.tpl "$config/omarchy/themed/t3code.css.tpl"
-    for file in omarchy.json omarchy.webp; do put "t3/$file" "$themes/$file"; done
+    # Render only the T3 template in a scratch home. Reuse the active palette
+    # and Omarchy's corner handling without reapplying the desktop theme.
+    if [[ -f $current/colors.toml && -f $current/t3code.json ]] &&
+        command -v omarchy-theme-set-templates >/dev/null &&
+        command -v omarchy-theme-set-t3code >/dev/null; then
+        mkdir -p "$next" "$stage/.config/omarchy/themed" "$stage/.t3/userdata"
+        cp t3/t3code.css.tpl "$stage/.config/omarchy/themed/"
+        cp "$current"/{colors.toml,t3code.json} "$next/"
+        if [[ -f $current/light.mode ]]; then touch "$next/light.mode"; fi
+        HOME="$stage" OMARCHY_PATH="$stage" omarchy-theme-set-templates
+        mv "$next" "${next%/*}/theme"
+        HOME="$stage" T3CODE_HOME="$stage/.t3" omarchy-theme-set-t3code
+        palette="$stage/.t3/userdata/themes/omarchy.json"
+        [[ -s $palette ]] || { echo "Could not render the active T3 theme." >&2; exit 1; }
+    fi
+    put "$palette" "$themes/omarchy.json"
+    put t3/omarchy.webp "$themes/omarchy.webp"
 }
 
 restore_wallpaper_sync() {
@@ -109,7 +141,7 @@ restore_wallpaper_sync() {
 
 if [[ -n $mode ]]; then
     case "$mode" in
-        --foot-only) append_once desktop/foot-glass.ini "$config/foot/foot.ini" ;;
+        --foot-only) append_once desktop/foot-glass.ini "$config/foot/foot.ini"; restore_foot_template ;;
         --zed-only) restore_zed ;;
         --helium-only) restore_helium; restore_wallpaper_sync ;;
         --t3-only) restore_t3; restore_wallpaper_sync ;;
@@ -131,6 +163,7 @@ fi
 
 put "$work/shell.json" "$shell"
 put desktop/foot.ini "$config/foot/foot.ini"
+restore_foot_template
 append_once desktop/looknfeel.lua "$config/hypr/looknfeel.lua"
 append_once desktop/blur.lua "$config/hypr/hyprland.lua"
 for file in colors.toml backgrounds/0-ship-at-sea.jpg; do
