@@ -1,0 +1,42 @@
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  /* One fixed canvas. The chat column is transformed by Twitch and would
+     otherwise establish its own origin for a fixed background. */
+  html:is(.tw-root--theme-light, .tw-root--theme-dark):not(:fullscreen):not(:has(:fullscreen)) body {
+    --haze-veil: rgb(247 247 248 / 91%);
+    background-image: linear-gradient(var(--haze-veil), var(--haze-veil)),
+      url("chrome-extension://__MSG_@@extension_id__/haze.jpg") !important;
+    background-position: center, var(--amber-position, center) !important;
+    background-size: cover, var(--amber-size, cover) !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+  }
+  html.tw-root--theme-dark:not(:fullscreen):not(:has(:fullscreen)) body {
+    --haze-veil: rgb(14 14 16 / 43%);
+  }
+  html.tw-root--theme-dark:not(:fullscreen):not(:has(:fullscreen)) body:has(.channel-root--watch) {
+    --haze-veil: rgb(14 14 16 / 12%);
+  }
+  html:not(:fullscreen):not(:has(:fullscreen)) :is(
+    .channel-root--watch,
+    /* The black backdrop extends to twice the player size, under chat. */
+    .channel-root--watch .channel-root__player div:has(> div > .channel-root__player-background),
+    .channel-root--watch .channel-root__info,
+    .channel-root--watch .channel-info-content,
+    .channel-root__right-column:has(.chat-room),
+    .channel-root__right-column > div:has(.chat-room),
+    .right-column .chat-room,
+    .chat-room__content,
+    .chat-room__content .seventv-chat-list,
+    .chat-room__content .seventv-chat-scroller,
+    .chat-room__content [data-a-target="chat-scroller"],
+    .chat-room__content .chat-list--default
+  ) {
+    background-color: transparent !important;
+  }
+  html.tw-root--theme-dark:not(:fullscreen):not(:has(:fullscreen)) .channel-root--watch .about-section__panel--content {
+    background-color: rgb(24 24 27 / 63%) !important;
+  }
+  html.tw-root--theme-dark:not(:fullscreen):not(:has(:fullscreen)) [data-a-target="chat-theme-light"] .chat-room__content {
+    background-color: rgb(255 255 255 / 92%) !important;
+  }
+}

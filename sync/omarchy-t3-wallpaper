@@ -1,0 +1,63 @@
+#!/usr/bin/bash
+# Render T3, Helium new tabs and the Amber Haze site styles from Omarchy.
+set -euo pipefail
+umask 077
+state="$HOME/.local/state/omarchy/current"
+themes="${T3CODE_HOME:-$HOME/.t3}/userdata/themes"
+helium="${XDG_CONFIG_HOME:-$HOME/.config}/net.imput.helium/Default"
+styles="${XDG_DATA_HOME:-$HOME/.local/share}/amber-haze"
+tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/omarchy-wallpaper.XXXXXXXX")
+pending=
+trap 'rm -rf -- "$tmp"; if [[ -n $pending ]]; then rm -f -- "$pending"; fi' EXIT
+
+# Replace each image in its own directory so a reader never sees half a file.
+publish() {
+    local rendered=$1 target=$2
+    if cmp -s "$rendered" "$target"; then return 0; fi
+    pending=$(mktemp "${target%/*}/.wallpaper.XXXXXXXX")
+    cp -- "$rendered" "$pending"
+    mv -fT -- "$pending" "$target"
+    pending=
+}
+
+# A shell transition can replace the symlink while a frame is being rendered.
+snapshot() {
+    stat -Lc '%d:%i:%s:%y' "$state/background" "$state/theme/colors.toml"
+}
+helium_enabled() {
+    [[ -f "$helium/Preferences" ]] &&
+        jq -e '.ntp.custom_background_local_to_device == true' "$helium/Preferences" >/dev/null
+}
+
+sleep 0.25
+while [[ -f "$state/background" ]]; do
+    before=$(snapshot)
+    src=$(realpath -e -- "$state/background")
+    color=$(omarchy theme color background)
+    [[ $color =~ ^#[0-9a-fA-F]{6}$ ]] || exit 1
+    case "${src,,}" in
+        *.webm|*.mp4|*.mov|*.m4v|*.mkv|*.avi)
+            # Both apps use still images for animated wallpapers.
+            ffmpeg -nostdin -v error -y -i "$src" -frames:v 1 "$tmp/frame.png"
+            src="$tmp/frame.png" ;;
+    esac
+    if [[ -f "$themes/omarchy.json" ]]; then
+        magick "${src}[0]" -auto-orient -resize 1920x1080 -background "$color" \
+            -alpha remove -alpha off -colorspace sRGB -blur 0x11 -evaluate multiply 0.75 \
+            -fill "$color" -colorize 85% -define webp:lossless=true -strip "$tmp/new.webp"
+        [[ $(snapshot) == "$before" ]] || continue
+        publish "$tmp/new.webp" "$themes/omarchy.webp"
+    fi
+    if helium_enabled || [[ -f "$styles/manifest.json" ]]; then
+        # The three websites can use dark mode independently of the desktop.
+        # Keep a dark, blurred underlay for them even on light Omarchy themes.
+        magick "${src}[0]" -auto-orient -resize 2560x1440 -background "$color" \
+            -alpha remove -alpha off -colorspace sRGB -blur 0x15 \
+            \( +clone -fill '#121212' -colorize 72% -strip -quality 95 -write "$tmp/sites.jpg" +delete \) \
+            -fill "$color" -colorize 72% -strip -quality 95 "$tmp/new.jpg"
+        [[ $(snapshot) == "$before" ]] || continue
+        if helium_enabled; then publish "$tmp/new.jpg" "$helium/background.jpg"; fi
+        if [[ -f "$styles/manifest.json" ]]; then publish "$tmp/sites.jpg" "$styles/haze.jpg"; fi
+    fi
+    [[ $(snapshot) == "$before" ]] && break
+done

@@ -1,0 +1,28 @@
+/* Keep the base tint outside watch pages, with native fullscreen and contrast modes. */
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  html:not(:fullscreen):not(:has(:fullscreen)) ytd-app {
+    --haze-veil: rgb(255 255 255 / 91%);
+    background-image: linear-gradient(var(--haze-veil), var(--haze-veil)),
+      url("chrome-extension://__MSG_@@extension_id__/haze.jpg") !important;
+    background-position: center, var(--amber-position, center) !important;
+    background-size: cover, var(--amber-size, cover) !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+  }
+  html[dark]:not(:fullscreen):not(:has(:fullscreen)) ytd-app {
+    --haze-veil: rgb(15 15 15 / 42%);
+  }
+
+  /* A little more detail around recommendations and below the player. */
+  html[dark]:not(:fullscreen):not(:has(:fullscreen)) ytd-app:has(ytd-watch-flexy:not([hidden])) {
+    --haze-veil: rgb(15 15 15 / 18%);
+  }
+
+  /* Reveal the same canvas through the margins of the actual video. */
+  html:not(:fullscreen):not(:has(:fullscreen)) ytd-watch-flexy:not([fullscreen]) {
+    & #full-bleed-container:has(#movie_player:not(.ytp-fullscreen,.ytp-player-minimized,.ad-showing)),
+    & #movie_player:not(.ytp-fullscreen,.ytp-player-minimized,.ad-showing) {
+      background-color: transparent !important;
+    }
+  }
+}

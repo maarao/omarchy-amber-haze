@@ -1,0 +1,12 @@
+[Unit]
+Description=Render the current Omarchy wallpaper for T3 Code and Helium
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/omarchy-t3-wallpaper
+Nice=10
+TimeoutStartSec=45
+
+[Install]
+WantedBy=graphical-session.target

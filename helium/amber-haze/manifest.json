@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Amber Haze",
+  "version": "1.2.0",
+  "description": "A soft Omarchy wallpaper behind GitHub, YouTube and Twitch. Aligns the page, video margins and chat with the desktop.",
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "css": ["github.css"],
+      "js": ["align.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "exclude_matches": ["https://www.youtube.com/embed/*", "https://www.youtube.com/live_chat*"],
+      "css": ["youtube.css"],
+      "js": ["align.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.twitch.tv/*"],
+      "exclude_matches": ["https://www.twitch.tv/embed/*", "https://www.twitch.tv/popout/*"],
+      "css": ["twitch.css"],
+      "js": ["align.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [{
+    "resources": ["haze.jpg"],
+    "matches": ["https://github.com/*", "https://www.youtube.com/*", "https://www.twitch.tv/*"]
+  }]
+}

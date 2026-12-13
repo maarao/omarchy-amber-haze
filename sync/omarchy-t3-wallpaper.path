@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch Omarchy wallpaper and palette changes for T3 Code and Helium
+PartOf=graphical-session.target
+
+[Path]
+# Omarchy atomically replaces the background symlink in this directory.
+PathChanged=%h/.local/state/omarchy/current
+
+[Install]
+WantedBy=graphical-session.target
