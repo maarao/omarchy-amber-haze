@@ -1,0 +1,41 @@
+#!/bin/bash
+# Clamshell only on power: with the lid closed and an external monitor attached,
+# suspend when the Mac is on battery. logind ignores a docked lid close
+# (HandleLidSwitchDocked=ignore) and can't condition that on power, so this does.
+#   lid-battery-sleep check   run once (bound to the lid-close switch in hypr/bindings.lua)
+#   lid-battery-sleep watch   re-check whenever UPower's on-battery state changes
+#                             (systemd user unit lid-battery-sleep.service)
+# The lock before sleep comes from Omarchy's sleep-lock delay inhibitor, as usual.
+# A "block" sleep inhibitor (T3 Code while agents work) is respected.
+
+on_battery() {
+  [[ $(busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery 2>/dev/null) == "b true" ]]
+}
+
+check() {
+  # Another service that holds the lid switch decides when to sleep.
+  systemd-inhibit --list --no-legend --no-pager 2>/dev/null | grep -q 'handle-lid-switch' && return 0
+  omarchy-hw-laptop-closed || return 0
+  omarchy-hw-external-monitors || return 0
+  on_battery || return 0
+  logger -t lid-battery-sleep "lid closed, external monitor, on battery: suspending"
+  systemctl suspend
+}
+
+case ${1:-check} in
+check)
+  # Let a lid close finish reconfiguring displays first.
+  sleep 2
+  check
+  ;;
+watch)
+  dbus-monitor --system "type='signal',sender='org.freedesktop.UPower',path='/org/freedesktop/UPower',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'" |
+    while read -r line; do
+      [[ $line == *'"OnBattery"'* ]] && check
+    done
+  ;;
+*)
+  echo "usage: lid-battery-sleep [check|watch]" >&2
+  exit 1
+  ;;
+esac

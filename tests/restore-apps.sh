@@ -57,3 +57,12 @@ for app in helium t3; do
         test ! -e "$XDG_DATA_HOME/amber-haze"
     fi
 done
+
+select_home laptop
+./restore.sh --apply --laptop-only
+for name in lid-battery-sleep lock-timeout-by-power; do
+    cmp "laptop/$name" "$HOME/.local/bin/$name"
+    test -x "$HOME/.local/bin/$name"
+    cmp "laptop/$name.service" "$XDG_CONFIG_HOME/systemd/user/$name.service"
+done
+test ! -e "$XDG_CONFIG_HOME/omarchy"
