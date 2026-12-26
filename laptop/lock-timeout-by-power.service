@@ -1,0 +1,12 @@
+[Unit]
+Description=Idle timings by power: no screensaver and lock after 2h on AC, Omarchy defaults on battery
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/lock-timeout-by-power watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

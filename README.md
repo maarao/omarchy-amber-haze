@@ -24,6 +24,7 @@ Run the command for the app you want as your normal user. The [installer](restor
 | [Zed](#zed) | `./restore.sh --apply --zed-only` | Installs Omazed Foot and its theme watcher |
 | [Helium](#helium) | `./restore.sh --apply --helium-only` | Installs the unpacked extension and wallpaper sync files |
 | [T3 Code](#t3-code) | `./restore.sh --apply --t3-only` | Installs the Omarchy theme, CSS template and wallpaper sync files |
+| [Laptop power](#laptop-power) | `./restore.sh --apply --laptop-only` | Sleeps a docked laptop on battery and sets lock timing by power source |
 
 > [!IMPORTANT]
 > Running `./restore.sh --apply` **without an app flag** restores my [whole desktop](docs/desktop.md). That replaces your Foot configuration and bar layout and adds Hyprland overrides.
@@ -63,6 +64,24 @@ Wayland hides absolute window positions. The [crop calculation](helium/amber-haz
 ### T3 Code
 
 Start T3 Code once before installing. Select **Omarchy** in its theme picker. The installer uses Omarchy’s current T3 palette when available and falls back to the bundled snapshot. The [CSS template](t3/t3code.css.tpl) follows future theme changes. T3 Code uses an 85% palette tint and softens highlights in dark mode or shadows in light mode. Neither T3 Code nor Helium needs Foot.
+
+### Laptop power
+
+The full desktop restore leaves these two out, so install them separately.
+
+- [`lid-battery-sleep`](laptop/lid-battery-sleep) suspends a laptop that has its lid closed and an external monitor attached once it runs on battery. Without it, a docked laptop stays awake. It does nothing while another service holds the lid switch.
+- [`lock-timeout-by-power`](laptop/lock-timeout-by-power) locks after 2 idle hours with no screensaver on AC. On battery the screensaver starts after 2.5 minutes and the lock after 5. Change the values at the top of the script.
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now lid-battery-sleep.service lock-timeout-by-power.service
+```
+
+To check on lid close as well as on unplug, add this to `~/.config/hypr/bindings.lua`. The switch name is for Apple laptops. Find yours with `hyprctl devices`.
+
+```lua
+o.bind("switch:on:Apple SMC power/lid events", nil, "lid-battery-sleep check", { locked = true })
+```
 
 ## Wallpaper sync
 

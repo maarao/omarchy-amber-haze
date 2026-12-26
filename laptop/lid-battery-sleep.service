@@ -1,0 +1,12 @@
+[Unit]
+Description=Suspend a lid-closed, docked Mac when it goes on battery
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/lid-battery-sleep watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

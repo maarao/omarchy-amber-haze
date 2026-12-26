@@ -12,6 +12,7 @@ Run one command per app, or restore the complete personal desktop.
   ./restore.sh --apply --zed-only      Install Omazed Foot and its sync units
   ./restore.sh --apply --helium-only   Install the extension and wallpaper sync files
   ./restore.sh --apply --t3-only       Install the T3 Code theme and wallpaper sync files
+  ./restore.sh --apply --laptop-only   Install battery lid sleep and lock timing by power source
   ./restore.sh --apply                 Restore all apps, the bar, Foot config and Hyprland overrides
 
 Existing files are backed up. No services are started. See README.md for activation.
@@ -28,7 +29,7 @@ fi
 mode=${2-}
 if (( $# == 2 )) && [[ -z $mode ]]; then usage >&2; exit 2; fi
 case "$mode" in
-    --foot-only|--helium-only|--t3-only) ;;
+    --foot-only|--helium-only|--t3-only|--laptop-only) ;;
     --zed-only|"") command -v jq >/dev/null || { echo "Install jq first." >&2; exit 1; } ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -139,12 +140,21 @@ restore_wallpaper_sync() {
     done
 }
 
+restore_laptop() {
+    local name
+    for name in lid-battery-sleep lock-timeout-by-power; do
+        put "laptop/$name" "$HOME/.local/bin/$name" 700
+        put "laptop/$name.service" "$config/systemd/user/$name.service"
+    done
+}
+
 if [[ -n $mode ]]; then
     case "$mode" in
         --foot-only) append_once desktop/foot-glass.ini "$config/foot/foot.ini"; restore_foot_template ;;
         --zed-only) restore_zed ;;
         --helium-only) restore_helium; restore_wallpaper_sync ;;
         --t3-only) restore_t3; restore_wallpaper_sync ;;
+        --laptop-only) restore_laptop ;;
     esac
     echo "Files restored. Follow the app's activation steps in README.md."
     exit 0
